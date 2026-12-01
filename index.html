@@ -1,0 +1,94 @@
+
+let currentType = "all";
+
+async function loadFields() {
+    const list = document.getElementById("fieldsList");
+
+    try {
+        const response = await fetch("/api/fields");
+        if (!response.ok) throw new Error("Failed");
+
+        const fields = await response.json();
+
+        const filtered = fields.filter(field => {
+            const matchesType =
+                currentType === "all" ||
+                field.type === currentType;
+
+            const search = document
+                .getElementById("searchInput")
+                .value.trim().toLowerCase();
+
+            const matchesSearch =
+                field.name.toLowerCase().includes(search) ||
+                field.location.toLowerCase().includes(search);
+
+            return matchesType && matchesSearch;
+        });
+
+        list.innerHTML = filtered.map(field => `
+            <div class="card">
+                <div class="field-img">
+                    <img
+                        src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800"
+                        alt="ملعب كرة قدم">
+                    <span class="tag">${field.type} لاعبين</span>
+                </div>
+
+                <div class="card-content">
+                    <h3>${escapeHTML(field.name)}</h3>
+                    <div class="location">
+                        📍 ${escapeHTML(field.location)}
+                    </div>
+                    <div class="details">
+                        <span>⚽ ${field.type} لاعبين</span>
+                        <span>🌱 نجيل صناعي</span>
+                    </div>
+                    <div class="price">
+                        ${field.price} ج.م
+                        <small>/ الساعة</small>
+                    </div>
+                    <br>
+                    <button class="book"
+                        onclick="alert('سيتم تفعيل الحجز في المرحلة القادمة')">
+                        احجز الملعب
+                    </button>
+                </div>
+            </div>
+        `).join("");
+
+        document.getElementById("empty").style.display =
+            filtered.length ? "none" : "block";
+
+    } catch (error) {
+        list.innerHTML = "<p>تعذر تحميل الملاعب.</p>";
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function searchFields() {
+    loadFields();
+}
+
+function filterFields(type, button) {
+    currentType = type;
+
+    document.querySelectorAll(".filter").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+    loadFields();
+}
+
+loadFields();
+

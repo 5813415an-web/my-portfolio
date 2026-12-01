@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NS Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:white;font-family:Arial}
+header{padding:20px;background:#151515;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:27px;font-weight:900;letter-spacing:3px}
+main{max-width:1000px;margin:auto;padding:18px}
+.panel{background:#151515;padding:18px;border:1px solid #333;border-radius:10px;margin:15px 0}
+h2{border-right:4px solid white;padding-right:10px}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;background:#222;color:white;border:1px solid #444;border-radius:5px}
+textarea{min-height:70px}
+button{border:0;padding:12px 17px;border-radius:5px;font-weight:bold;cursor:pointer}
+.white{background:white;color:black}
+.gray{background:#333;color:white}
+.red{background:#7d2020;color:white}
+.green{background:#174b30;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:#222;padding:17px;border-radius:8px}
+.stat strong{display:block;font-size:25px;margin-top:10px}
+.item{border-bottom:1px solid #333;padding:15px 0}
+.item img{width:75px;height:75px;object-fit:cover;border-radius:5px}
+.flex{display:flex;align-items:center;gap:12px}
+.flex .info{flex:1;min-width:0}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.hidden{display:none!important}
+label{color:#aaa;font-size:13px}
+#preview{width:110px;height:110px;object-fit:cover;display:none;margin:10px 0;border-radius:8px}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">NS ADMIN.</div>
+<button class="gray" onclick="logout()">خروج</button>
+</header>
+
+<main>
+
+<div id="loginPanel" class="panel">
+<h2>تسجيل دخول الإدارة</h2>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<button class="white" onclick="login()">دخول لوحة التحكم</button>
+</div>
+
+<div id="dashboard" class="hidden">
+
+<div class="grid">
+<div class="stat">المنتجات<strong id="productCount">0</strong></div>
+<div class="stat">الطلبات<strong id="orderCount">0</strong></div>
+<div class="stat">العملاء<strong id="userCount">0</strong></div>
+</div>
+
+<div class="panel">
+<h2 id="formTitle">إضافة منتج جديد</h2>
+
+<input type="hidden" id="productId">
+
+<label>اسم المنتج</label>
+<input id="name" placeholder="مثلاً NS Hoodie">
+
+<label>السعر بالجنيه</label>
+<input id="price" type="number" min="0" placeholder="700">
+
+<label>القسم</label>
+<input id="category" placeholder="رجالي / حريمي">
+
+<label>الكمية في المخزن</label>
+<input id="stock" type="number" min="0" placeholder="10">
+
+<label>وصف المنتج</label>
+<textarea id="description" placeholder="اكتب وصف المنتج"></textarea>
+
+<label>صورة المنتج من المعرض</label>
+<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
+<img id="preview" alt="معاينة الصورة">
+<input id="imageUrl" placeholder="أو رابط صورة خارجي">
+
+<div class="actions">
+<button class="white" onclick="saveProduct()">حفظ المنتج</button>
+<button class="gray" onclick="resetForm()">إلغاء التعديل</button>
+</div>
+</div>
+
+<div class="panel">
+<h2>إدارة المنتجات</h2>
+<div id="products"></div>
+</div>
+
+<div class="panel">
+<h2>إدارة الطلبات</h2>
+<div id="orders"></div>
+</div>
+
+<div class="panel">
+<h2>العملاء المسجلون</h2>
+<div id="users"></div>
+</div>
+
+</div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let products = [];
+
+async function api(url,options={}) {
+  const response = await fetch(url,options);
+  const data = await response.json();
+  if(!response.ok) throw new Error(data.error || "حدث خطأ");
+  return data;
+}
+
+function safe(s) {
+  return String(s ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+async function login() {
+  try {
+    const data = await api("/api/login",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        email:$("email").value,
+        password:$("password").value
+      })
+    });
+
+    if(data.user.role !== "admin") {
+      await api("/api/logout",{method:"POST"});
+      throw new Error("هذا الحساب ليس حساب إدارة");
+    }
+
+    await openDashboard();
+  } catch(e) {
+    alert(e.message);
+  }
+}
+
+async function openDashboard() {
+  const data = await api("/api/me");
+
+  if(!data.user || data.user.role !== "admin") {
+    $("loginPanel").classList.remove("hidden");
+    $("dashboard").classList.add("hidden");
+    return;
+  }
+
+  $("loginPanel").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+
+  await Promise.all([
+    loadProducts(),
+    loadOrders(),
+    loadUsers()
+  ]);
+}
+
+async function loadProducts() {
+  products = await api("/api/products");
+
+  $("productCount").textContent = products.length;
+
+  $("products").innerHTML = products.map(p=>`
+    <div class="item flex">
+      <img src="${safe(p.image)}" onerror="this.style.display='none'" alt="">
+      <div class="info">
+        <b>${safe(p.name)}</b>
+        <p>${p.price} جنيه</p>
+        <small>المخزون: ${p.stock} | ${safe(p.category)}</small>
+        <div class="actions">
+          <button class="white" onclick="editProduct(${p.id})">تعديل</button>
+          <button class="red" onclick="deleteProduct(${p.id})">حذف</button>
+        </div>
+      </div>
+    </div>
+  `).join("") || "لا توجد منتجات";
+}
+
+async function uploadImage() {
+  const file = $("imageFile").files[0];
+
+  if(!file) return $("imageUrl").value.trim();
+
+  if(file.size > 5 * 1024 * 1024) {
+    throw new Error("حجم الصورة أكبر من 5 ميجابايت");
+  }
+
+  const form = new FormData();
+  form.append("image",file);
+
+  const response = await fetch("/api/admin/upload",{
+    method:"POST",
+    body:form
+  });
+
+  const data = await response.json();
+
+  if(!response.ok) throw new Error(data.error || "فشل رفع الصورة");
+
+  return data.image;
+}
+
+$("imageFile").addEventListener("change",()=>{
+  const file = $("imageFile").files[0];
+  if(!file) return;
+
+  $("preview").src = URL.createObjectURL(file);
+  $("preview").style.display = "block";
+});
+
+async function saveProduct() {
+  try {
+    const name = $("name").value.trim();
+    const price = Number($("price").value);
+
+    if(!name || $("price").value === "" || !Number.isFinite(price) || price < 0) {
+      throw new Error("أدخل اسم المنتج وسعر صحيح");
+    }
+
+    const image = await uploadImage();
+    const id = $("productId").value;
+
+    const body = {
+      name,
+      price,
+      category:$("category").value,
+      stock:Number($("stock").value || 0),
+      description:$("description").value,
+      image
+    };
+
+    await api(id ? "/api/admin/products/"+id : "/api/admin/products",{
+      method:id ? "PUT" : "POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(body)
+    });
+
+    alert("تم حفظ المنتج بنجاح");
+    resetForm();
+    await loadProducts();
+  } catch(e) {
+    alert(e.message);
+  }
+}
+
+function editProduct(id) {
+  const p = products.find(x=>x.id===id);
+  if(!p) return;
+
+  $("productId").value = p.id;
+  $("name").value = p.name;
+  $("price").value = p.price;
+  $("category").value = p.category || "";
+  $("stock").value = p.stock;
+  $("description").value = p.description || "";
+  $("imageUrl").value = p.image || "";
+  $("imageFile").value = "";
+
+  $("preview").src = p.image || "";
+  $("preview").style.display = p.image ? "block" : "none";
+  $("formTitle").textContent = "تعديل المنتج رقم "+p.id;
+
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function resetForm() {
+  ["productId","name","price","category","stock","description","imageUrl","imageFile"]
+    .forEach(id=>$(id).value="");
+
+  $("preview").style.display="none";
+  $("formTitle").textContent="إضافة منتج جديد";
+}
+
+async function deleteProduct(id) {
+  if(!confirm("هل تريد حذف المنتج؟")) return;
+
+  try {
+    await api("/api/admin/products/"+id,{method:"DELETE"});
+    await loadProducts();
+    alert("تم حذف المنتج");
+  } catch(e) { alert(e.message); }
+}
+
+async function loadOrders() {
+  const orders = await api("/api/admin/orders");
+  $("orderCount").textContent = orders.length;
+
+  $("orders").innerHTML = orders.map(o=>`
+    <div class="item">
+      <b>طلب #${o.id} - ${safe(o.customer)}</b>
+      <p>الهاتف: ${safe(o.phone)}</p>
+      <p>العنوان: ${safe(o.address)}</p>
+      <p>الإجمالي: ${o.total} جنيه</p>
+      <p>المنتجات: ${safe(o.items)}</p>
+      <select id="status-${o.id}">
+        ${["جديد","قيد التجهيز","تم الشحن","مكتمل","ملغي"].map(s=>
+          `<option ${s===o.status?"selected":""}>${s}</option>`
+        ).join("")}
+      </select>
+      <button class="white" onclick="updateOrder(${o.id})">تحديث الطلب</button>
+    </div>
+  `).join("") || "لا توجد طلبات";
+}
+
+async function updateOrder(id) {
+  try {
+    await api("/api/admin/orders/"+id,{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({status:$("status-"+id).value})
+    });
+    alert("تم تحديث الطلب");
+    await loadOrders();
+  } catch(e) { alert(e.message); }
+}
+
+async function loadUsers() {
+  const users = await api("/api/admin/users");
+  $("userCount").textContent = users.length;
+
+  $("users").innerHTML = users.map(u=>`
+    <div class="item">
+      <b>${safe(u.name)}</b>
+      <p>${safe(u.email)}</p>
+      <small>${safe(u.role)}</small>
+    </div>
+  `).join("") || "لا يوجد عملاء";
+}
+
+async function logout() {
+  await api("/api/logout",{method:"POST"});
+  location.reload();
+}
+
+openDashboard().catch(()=>{});
+</script>
+</body>
+</html>
+

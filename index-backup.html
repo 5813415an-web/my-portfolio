@@ -1,0 +1,401 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NS | Official Store</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080808;color:white;font-family:Arial,sans-serif}
+header{background:#111;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292929;position:sticky;top:0;z-index:5}
+.logo{font-size:28px;font-weight:900;letter-spacing:3px}
+button{cursor:pointer;border:0;padding:12px 17px;border-radius:5px;font-weight:bold}
+.primary{background:white;color:black}
+.dark{background:#222;color:white}
+.hero{padding:75px 7%;background:linear-gradient(120deg,#171717,#050505);text-align:center}
+.hero h1{font-size:52px;margin:10px}
+.hero p{color:#aaa}
+section{padding:35px 5%}
+h2{border-right:4px solid white;padding-right:12px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px}
+.card{background:#151515;border:1px solid #292929;border-radius:9px;overflow:hidden}
+.card img{width:100%;height:220px;object-fit:cover;background:#222}
+.card-body{padding:15px}
+.price{font-size:20px;font-weight:bold;margin:12px 0}
+.muted{color:#aaa;font-size:13px}
+.panel{background:#151515;padding:20px;border:1px solid #333;border-radius:8px;margin:20px 0}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;background:#222;color:white;border:1px solid #444;border-radius:5px}
+textarea{min-height:75px}
+.hidden{display:none!important}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions button{flex:1}
+footer{text-align:center;padding:30px;background:#111;color:#888}
+.item{padding:12px 0;border-bottom:1px solid #333}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:10px;border-bottom:1px solid #444;text-align:right}
+@media(max-width:500px){
+.hero h1{font-size:36px}
+header{padding:13px 4%}
+.logo{font-size:23px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">NS.</div>
+<div class="actions">
+<button class="dark" onclick="showAuth()">حسابي</button>
+<button class="primary" onclick="showCart()">السلة <span id="count">0</span></button>
+</div>
+</header>
+
+<div class="hero">
+<p>NEW COLLECTION</p>
+<h1>YOUR STYLE.<br>YOUR RULES.</h1>
+<p>اكتشف مجموعة NS الجديدة</p>
+<button class="primary" onclick="document.getElementById('products').scrollIntoView()">تسوق الآن</button>
+</div>
+
+<section id="products">
+<h2>جميع المنتجات</h2>
+<div class="products" id="productList"></div>
+</section>
+
+<section id="account" class="hidden">
+<div class="panel">
+<h2>حساب NS</h2>
+<div id="authForms">
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<div id="registerFields" class="hidden">
+<input id="name" placeholder="الاسم بالكامل">
+</div>
+<div class="actions">
+<button class="primary" onclick="login()">دخول</button>
+<button class="dark" onclick="register()">إنشاء حساب</button>
+</div>
+</div>
+<div id="userInfo" class="hidden">
+<p id="userName"></p>
+<button class="dark" onclick="logout()">تسجيل خروج</button>
+</div>
+</div>
+</section>
+
+<section id="cart" class="hidden">
+<div class="panel">
+<h2>سلة المشتريات</h2>
+<div id="cartItems"></div>
+<h3>الإجمالي: <span id="total">0</span> جنيه</h3>
+<h3>بيانات التوصيل</h3>
+<input id="customer" placeholder="اسم المستلم">
+<input id="phone" placeholder="رقم الهاتف">
+<textarea id="address" placeholder="العنوان بالتفصيل"></textarea>
+<button class="primary" onclick="checkout()">تأكيد الطلب</button>
+</div>
+</section>
+
+<section id="admin" class="hidden">
+<div class="panel">
+<h2>لوحة تحكم NS</h2>
+<p class="muted">إدارة المنتجات والطلبات</p>
+<h3>إضافة منتج</h3>
+<input id="pname" placeholder="اسم المنتج">
+<input id="pprice" type="number" placeholder="السعر">
+<input id="pimage" placeholder="رابط صورة المنتج">
+<input id="pcategory" placeholder="القسم">
+<input id="pstock" type="number" placeholder="الكمية بالمخزن">
+<textarea id="pdescription" placeholder="وصف المنتج"></textarea>
+<button class="primary" onclick="addProduct()">إضافة المنتج</button>
+<h3>الطلبات</h3>
+<div id="orders"></div>
+</div>
+</section>
+
+<footer>
+<h2 style="border:0">NS.</h2>
+<p>OFFICIAL ONLINE STORE</p>
+<p>© 2026 NS. All rights reserved.</p>
+</footer>
+
+<script>
+let user = null;
+let products = [];
+let cart = [];
+
+const $ = id => document.getElementById(id);
+
+function message(text) {
+  alert(text);
+}
+
+async function api(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) throw new Error(data.error || "حدث خطأ");
+  return data;
+}
+
+function section(id) {
+  ["products","account","cart","admin"].forEach(x => {
+    $(x).classList.toggle("hidden", x !== id);
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function loadProducts() {
+  products = await api("/api/products");
+
+  $("productList").innerHTML = products.map(p => `
+    <div class="card">
+      <img src="${escapeHTML(p.image || "")}"
+           alt="${escapeHTML(p.name)}"
+           onerror="this.style.display='none'">
+      <div class="card-body">
+        <h3>${escapeHTML(p.name)}</h3>
+        <p class="muted">${escapeHTML(p.description || "")}</p>
+        <div class="price">${p.price} EGP</div>
+        <p class="muted">المتاح: ${p.stock}</p>
+        <button class="primary" onclick="addCart(${p.id})">أضف للسلة</button>
+      </div>
+    </div>
+  `).join("") || "<p>لا توجد منتجات حالياً</p>";
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+function addCart(id) {
+  const p = products.find(x => x.id === id);
+  if (!p || p.stock < 1) return message("المنتج غير متاح");
+
+  const item = cart.find(x => x.id === id);
+
+  if (item) {
+    if (item.quantity >= p.stock) return message("الكمية غير متاحة");
+    item.quantity++;
+  } else {
+    cart.push({id,quantity:1});
+  }
+
+  updateCart();
+  message("تمت إضافة المنتج للسلة");
+}
+
+function updateCart() {
+  $("count").textContent = cart.reduce((s,x)=>s+x.quantity,0);
+
+  let total = 0;
+
+  $("cartItems").innerHTML = cart.map(item => {
+    const p = products.find(x=>x.id===item.id);
+    if (!p) return "";
+
+    total += p.price * item.quantity;
+
+    return `<div class="item">
+      <b>${escapeHTML(p.name)}</b>
+      <p>${p.price} جنيه × ${item.quantity}</p>
+      <button class="dark" onclick="removeCart(${p.id})">حذف</button>
+    </div>`;
+  }).join("") || "<p>السلة فارغة</p>";
+
+  $("total").textContent = total;
+}
+
+function removeCart(id) {
+  cart = cart.filter(x=>x.id!==id);
+  updateCart();
+}
+
+function showCart() {
+  updateCart();
+  section("cart");
+}
+
+function showAuth() {
+  section("account");
+}
+
+async function register() {
+  try {
+    const data = await api("/api/register", {
+      method:"POST",
+      body:JSON.stringify({
+        name:$("name").value,
+        email:$("email").value,
+        password:$("password").value
+      })
+    });
+
+    user = data.user;
+    message(data.message);
+    await refreshUser();
+  } catch(e) { message(e.message); }
+}
+
+async function login() {
+  try {
+    const data = await api("/api/login", {
+      method:"POST",
+      body:JSON.stringify({
+        email:$("email").value,
+        password:$("password").value
+      })
+    });
+
+    user = data.user;
+    message(data.message);
+    await refreshUser();
+  } catch(e) { message(e.message); }
+}
+
+async function refreshUser() {
+  const data = await api("/api/me");
+  user = data.user;
+
+  $("authForms").classList.toggle("hidden",!!user);
+  $("userInfo").classList.toggle("hidden",!user);
+
+  if (user) {
+    $("userName").textContent = "أهلاً " + user.name;
+
+    if (user.role === "admin") {
+      section("admin");
+      await loadOrders();
+    } else {
+      section("products");
+    }
+  }
+}
+
+async function logout() {
+  await api("/api/logout",{method:"POST"});
+  user = null;
+  message("تم تسجيل الخروج");
+  section("products");
+  await refreshUser();
+}
+
+async function checkout() {
+  if (!user) {
+    message("سجل دخولك أولاً");
+    return showAuth();
+  }
+
+  if (!cart.length) return message("السلة فارغة");
+
+  try {
+    const data = await api("/api/orders", {
+      method:"POST",
+      body:JSON.stringify({
+        customer:$("customer").value,
+        phone:$("phone").value,
+        address:$("address").value,
+        items:cart
+      })
+    });
+
+    message(data.message);
+    cart = [];
+    updateCart();
+    await loadProducts();
+    section("products");
+  } catch(e) { message(e.message); }
+}
+
+async function addProduct() {
+  try {
+    await api("/api/admin/products",{
+      method:"POST",
+      body:JSON.stringify({
+        name:$("pname").value,
+        price:Number($("pprice").value),
+        image:$("pimage").value,
+        category:$("pcategory").value,
+        stock:Number($("pstock").value),
+        description:$("pdescription").value
+      })
+    });
+
+    message("تم إضافة المنتج");
+    ["pname","pprice","pimage","pcategory","pstock","pdescription"]
+      .forEach(x=>$(x).value="");
+
+    await loadProducts();
+  } catch(e) { message(e.message); }
+}
+
+async function deleteProduct(id) {
+  if (!confirm("هل تريد حذف المنتج؟")) return;
+
+  try {
+    await api("/api/admin/products/"+id,{method:"DELETE"});
+    await loadProducts();
+    message("تم الحذف");
+  } catch(e) { message(e.message); }
+}
+
+async function loadOrders() {
+  try {
+    const orders = await api("/api/admin/orders");
+
+    $("orders").innerHTML = orders.map(o => `
+      <div class="item">
+        <b>طلب رقم #${o.id}</b>
+        <p>${escapeHTML(o.customer)} - ${escapeHTML(o.phone)}</p>
+        <p>${escapeHTML(o.address)}</p>
+        <p>الإجمالي: ${o.total} جنيه</p>
+        <p>الحالة: ${escapeHTML(o.status)}</p>
+        <select id="status-${o.id}">
+          ${["جديد","قيد التجهيز","تم الشحن","مكتمل","ملغي"].map(s=>
+            `<option ${s===o.status?"selected":""}>${s}</option>`
+          ).join("")}
+        </select>
+        <button class="primary" onclick="updateOrder(${o.id})">تحديث الحالة</button>
+      </div>
+    `).join("") || "<p>لا توجد طلبات</p>";
+  } catch(e) { message(e.message); }
+}
+
+async function updateOrder(id) {
+  try {
+    await api("/api/admin/orders/"+id,{
+      method:"PATCH",
+      body:JSON.stringify({
+        status:$("status-"+id).value
+      })
+    });
+    message("تم تحديث الطلب");
+    await loadOrders();
+  } catch(e) { message(e.message); }
+}
+
+async function init() {
+  await loadProducts();
+  await refreshUser();
+  $("registerFields").classList.remove("hidden");
+}
+
+init().catch(e=>message(e.message));
+</script>
+</body>
+</html>
+
