@@ -1,0 +1,198 @@
+cd ~/my-portfolio
+cat << 'EOF' > index.html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تصميم وتطوير المواقع الإلكترونية | الباقات والمشاريع</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b0f19; color: #f1f5f9; line-height: 1.65; }
+    header { padding: 3.5rem 1.5rem 2.5rem; text-align: center; background: radial-gradient(circle at top, #1e293b, #0b0f19); }
+    .badge { display: inline-block; background: #1d4ed8; color: #fff; padding: 0.3rem 0.9rem; border-radius: 999px; font-size: 0.85rem; margin-bottom: 1rem; }
+    h1 { font-size: 2.1rem; margin-bottom: 0.9rem; }
+    header p { color: #94a3b8; max-width: 580px; margin: 0 auto 1.6rem; }
+    .btn { display: inline-block; background: #3b82f6; color: #fff; text-decoration: none; padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; }
+    .btn:hover { background: #2563eb; }
+    .btn-outline { background: transparent; border: 1px solid #334155; color: #e2e8f0; }
+    .btn-outline:hover { border-color: #3b82f6; color: #fff; }
+
+    .container { max-width: 1000px; margin: 0 auto; padding: 2rem 1.5rem; }
+    section { margin-bottom: 3.5rem; }
+    h2 { font-size: 1.55rem; margin-bottom: 1.4rem; border-right: 4px solid #3b82f6; padding-right: 0.8rem; }
+
+    /* معرض المشاريع التفاعلي */
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.2rem; }
+    .tab-btn { background: #111827; color: #cbd5e1; border: 1px solid #1f2937; padding: 0.55rem 1rem; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+    .tab-btn.active, .tab-btn:hover { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+    .showcase { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 1.4rem; align-items: center; }
+    .preview-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; min-height: 210px; display: flex; align-items: center; justify-content: center; }
+    .preview-box img { width: 100%; height: 220px; object-fit: cover; display: block; }
+    .showcase-info h3 { font-size: 1.3rem; color: #60a5fa; margin-bottom: 0.5rem; }
+    .showcase-info p { color: #9ca3af; font-size: 0.95rem; margin-bottom: 1rem; }
+    .tag { display: inline-block; background: #1f2937; color: #cbd5e1; font-size: 0.78rem; padding: 0.25rem 0.65rem; border-radius: 6px; margin-left: 0.35rem; margin-bottom: 0.35rem; }
+
+    /* قسم الباقات */
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.3rem; }
+    .plan { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; }
+    .plan.featured { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
+    .plan-name { font-size: 1.15rem; font-weight: bold; color: #f8fafc; margin-bottom: 0.4rem; }
+    .price { font-size: 1.7rem; font-weight: 800; color: #60a5fa; margin-bottom: 1rem; }
+    .price span { font-size: 0.85rem; color: #94a3b8; font-weight: normal; }
+    .features { list-style: none; margin-bottom: 1.5rem; color: #cbd5e1; font-size: 0.92rem; }
+    .features li { margin-bottom: 0.55rem; }
+    .features li::before { content: "✓ "; color: #34d399; font-weight: bold; margin-left: 0.3rem; }
+
+    .contact { text-align: center; background: #111827; border-radius: 16px; padding: 2.3rem 1.5rem; border: 1px solid #1f2937; }
+    footer { text-align: center; padding: 1.8rem; color: #64748b; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="badge">متاح لاستقبال مشاريع جديدة</span>
+    <h1>مواقع إلكترونية سريعة واحترافية تُظهر قيمة شغلك</h1>
+    <p>أبني صفحات تعريفية، متاجر، ومنصات تفاعلية متجاوبة مع الموبايل والكمبيوتر بأداء سريع وتصميم واضح.</p>
+    <a href="#projects" class="btn">شاهد المشاريع</a>
+    <a href="#pricing" class="btn btn-outline">الباقات والأسعار</a>
+  </header>
+
+  <main class="container">
+
+    <!-- معرض المشاريع التفاعلي -->
+    <section id="projects">
+      <h2>معرض المشاريع التفاعلي</h2>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="selectProject(0, this)">متجر إلكتروني</button>
+        <button class="tab-btn" onclick="selectProject(1, this)">صفحة هبوط لبراند</button>
+        <button class="tab-btn" onclick="selectProject(2, this)">منصة حجز ومواعيد</button>
+      </div>
+
+      <div class="showcase">
+        <div class="preview-box" id="projectPreview"></div>
+        <div class="showcase-info">
+          <h3 id="projectTitle"></h3>
+          <p id="projectDesc"></p>
+          <div id="projectTags" style="margin-bottom: 1.2rem;"></div>
+          <a href="#contact" class="btn" onclick="prefillPlan('مشروع مشابه لمعرض الأعمال')">اطلب تصميم مشابه</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- قسم الباقات والأسعار -->
+    <section id="pricing">
+      <h2>باقات تصميم المواقع</h2>
+      <div class="pricing-grid">
+        <div class="plan">
+          <div>
+            <div class="plan-name">الباقة الأساسية (صفحة واحدة)</div>
+            <div class="price">1,500 ج.م <span>/ لمرة واحدة</span></div>
+            <ul class="features">
+              <li>صفحة تعريفية متجاوبة مع الموبايل</li>
+              <li>أقسام التعريف، الخدمات، والتواصل المباشر</li>
+              <li>سرعة تحميل عالية وسهولة مشاركة الرابط</li>
+              <li>تسليم خلال 3 أيام عمل</li>
+            </ul>
+          </div>
+          <a href="#contact" class="btn" style="text-align:center;" onclick="prefillPlan('الباقة الأساسية')">اختيار الباقة الأساسية</a>
+        </div>
+
+        <div class="plan featured">
+          <div>
+            <div class="plan-name">الباقة الاحترافية (متعددة الأقسام)</div>
+            <div class="price">3,200 ج.م <span>/ لمرة واحدة</span></div>
+            <ul class="features">
+              <li>تصميم مخصص بالكامل لهوية مشروعك</li>
+              <li>معرض أعمال أو منتجات تفاعلي</li>
+              <li>نماذج تواصل وربط مباشر بواتساب</li>
+              <li>تحسين أساسي للظهور في محركات البحث</li>
+            </ul>
+          </div>
+          <a href="#contact" class="btn" style="text-align:center;" onclick="prefillPlan('الباقة الاحترافية')">اختيار الباقة الاحترافية</a>
+        </div>
+
+        <div class="plan">
+          <div>
+            <div class="plan-name">باقة المتجر / المنصة التفاعلية</div>
+            <div class="price">5,500 ج.م <span>/ لمرة واحدة</span></div>
+            <ul class="features">
+              <li>واجهة عرض منتجات أو خدمات متكاملة</li>
+              <li>فلترة وتصنيف سهل للعملاء</li>
+              <li>تجربة شراء أو حجز سلسة على الموبايل</li>
+              <li>دعم فني وتعديلات أولية بعد التسليم</li>
+            </ul>
+          </div>
+          <a href="#contact" class="btn" style="text-align:center;" onclick="prefillPlan('باقة المتجر / المنصة التفاعلية')">اختيار باقة المتجر</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- التواصل -->
+    <section id="contact" class="contact">
+      <h2 style="border:none; padding:0; margin-bottom:0.6rem;">ابدأ مشروعك الآن</h2>
+      <p id="selectedPlanText" style="color:#60a5fa; font-weight:bold; margin-bottom:0.6rem;"></p>
+      <p style="color:#94a3b8; margin-bottom:1.4rem;">ابعتلي فكرتك أو الباقة المناسبة ليك على واتساب وهنبدأ فوراً.</p>
+      <a id="waLink" href="https://wa.me/201000000000" target="_blank" class="btn">تواصل عبر واتساب</a>
+    </section>
+
+  </main>
+
+  <footer>
+    جميع الحقوق محفوظة © 2026
+  </footer>
+
+  <script>
+    const whatsappNumber = "201224691195"; // غيّر الرقم لرقمك
+
+    const projects = [
+      {
+        title: "متجر إلكتروني عصري",
+        desc: "واجهة متجر لعرض المنتجات بصور واضحة، تصنيفات منظمة، وتجربة تصفح مريحة على شاشات الموبايل والكمبيوتر.",
+        tags: ["HTML5", "CSS3", "JavaScript", "Mobile First"],
+        image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        title: "صفحة هبوط لبراند (Landing Page)",
+        desc: "صفحة تعريفية مركزة لإبراز هوية العلامة التجارية وعرض المميزات وتوجيه الزائر للتواصل أو الطلب بوضوح.",
+        tags: ["UI Design", "Fast Load", "Responsive"],
+        image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        title: "منصة حجز ومواعيد",
+        desc: "واجهة منظمة لعرض الخدمات والمواعيد المتاحة وتسهيل حجز العملاء دون تعقيد.",
+        tags: ["Interactive UI", "Clean Layout", "UX"],
+        image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80"
+      }
+    ];
+
+    function selectProject(index, btnEl) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+
+      const p = projects[index];
+      document.getElementById("projectTitle").textContent = p.title;
+      document.getElementById("projectDesc").textContent = p.desc;
+
+      const preview = document.getElementById("projectPreview");
+      preview.innerHTML = `<img src="${p.image}" alt="${p.title}" onerror="this.parentElement.innerHTML='<div style=padding:1.5rem;color:#94a3b8;text-align:center>معاينة المشروع: ' + '${p.title}' + '</div>'" />`;
+
+      const tagsContainer = document.getElementById("projectTags");
+      tagsContainer.innerHTML = p.tags.map(t => `<span class="tag">${t}</span>`).join("");
+    }
+
+    function prefillPlan(planName) {
+      document.getElementById("selectedPlanText").textContent = "الاختيار المحدد: " + planName;
+      const msg = encodeURIComponent("مرحباً، مهتم بتفاصيل: " + planName);
+      document.getElementById("waLink").href = `https://wa.me/${whatsappNumber}?text=${msg}`;
+    }
+
+    selectProject(0, document.querySelector(".tab-btn"));
+    prefillPlan("الباقة الاحترافية");
+  </script>
+
+</body>
+</html>
+EOF
+
